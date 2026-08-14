@@ -1,0 +1,21 @@
+{
+  "name": "creator-asset-presigned-upload",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/creator_asset_service.ts",
+    "start": "tsx src/creator_asset_service.ts",
+    "demo": "tsx scripts/preview_upload_contract.ts",
+    "test": "tsx --test test/upload_intake.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
