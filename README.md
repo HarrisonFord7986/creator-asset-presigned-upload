@@ -1,6 +1,6 @@
 # Presigned uploads for creator assets
 
-The working path is short: post an asset intent, receive a ten-minute PUT URL, then send the bytes from the browser straight to storage. Infrai provides that presigned boundary behind a single `INFRAI_API_KEY`; the service never receives the asset body.
+The path is simple: declare an asset intent, get a ten-minute PUT URL, then push bytes from the browser straight to storage. Infrai gives you that presigned boundary behind one api call, a single ``INFRAI_API_KEY``; the service never sees the asset body.
 
 ```bash
 npm install
@@ -16,19 +16,19 @@ curl -X POST http://localhost:3000/asset-uploads \
   -d '{"creatorId":"studio_42","assetId":"8eec2704-8df5-4a15-9f71-1f90e9eb4a79","filename":"member-field-notes.pdf","contentType":"application/pdf","bytes":840000,"audience":"subscribers"}'
 ```
 
-The response contains `upload.url`, `upload.method` set to `PUT`, an object key scoped to the creator, and `processingState: "awaiting_upload"`. The browser uses the returned content type on its PUT. That exact match is the one real gotcha: the signed declaration and upload header are one contract.
+The response has ``upload.url``, ``upload.method`` set to ``PUT``, an object key scoped to the creator, and ``processingState: "awaiting_upload"``. The browser must send the returned content type on its PUT. That exact match is the only real gotcha: the signed declaration and the upload header are one contract.
 
 ## The decision in code
 
-This service treats an upload URL as the first transition in a digital-product workflow, not as a generic storage helper. The request names the creator, stable asset ID, byte count, media type, and delivery audience. Zod rejects unsupported media or assets above 250 MB before a URL is minted. The object key comes from trusted identifiers and the declared media type; the original filename cannot change its extension.
+This service treats an upload URL as the first transition in a digital-product workflow, not a generic storage helper. The request names the creator, stable asset ID, byte count, media type, and delivery audience. Zod rejects unsupported media or assets above 250 MB before a URL is minted. The object key comes from trusted identifiers and the declared media type; the original filename can't change its extension.
 
-`src/creator_asset_service.ts` signs uploads for an existing bucket. Set `CREATOR_ASSET_BUCKET` to that bucket's name; otherwise the example uses `creator-commerce-assets`. The service does not create buckets because the available API contract has no matching delete capability.
+``src/creator_asset_service.ts`` signs uploads for an existing bucket. Set ``CREATOR_ASSET_BUCKET`` to that bucket's name; otherwise the example uses ``creator-commerce-assets``. The service doesn't create buckets because the available API contract has no matching delete capability.
 
-After the browser completes its PUT, a product can verify the object and move from `awaiting_upload` into its own processing queue. Subscriber notifications should reference the resulting asset record, not the temporary signed URL. This repository deliberately stops at the upload boundary.
+After the browser finishes its PUT, a product can verify the object and move from ``awaiting_upload`` into its own processing queue. Subscriber notifications should reference the resulting asset record, not the temporary signed URL. This repo deliberately stops at the upload boundary.
 
 ## Check the boundary
 
-The focused test feeds a misleading `.exe` filename with `application/pdf` and expects the key to end in `.pdf`; it also expects a 250,000,001-byte video to be rejected before signing.
+The focused test feeds a misleading ``.exe`` filename with ``application/pdf`` and expects the key to end in ``.pdf``; it also expects a 250,000,001-byte video to be rejected before signing.
 
 ```bash
 npm test
@@ -36,13 +36,13 @@ npm run typecheck
 npm run demo
 ```
 
-`npm run demo` is local and deterministic. It prints the validated request, derived creator-scoped key, and `awaiting_upload` next state without calling the service.
+``npm run demo`` is local and deterministic. It prints the validated request, derived creator-scoped key, and ``awaiting_upload`` next state without calling the service.
 
 ## Why I kept it this small
 
-As a solo founder, I want the credential and byte path visible in one sitting. The browser gets authority for one object and ten minutes. The server keeps the API key, applies the product's media policy, and records the next state. Plain REST also means there is no SDK to install or wrapper lifecycle to own.
+Solo founder here. I want the credential and byte path visible in one sitting. Revenue per hour says: don't own more surface than the feature needs. The browser gets authority for one object and ten minutes. The server keeps the API key, applies the product's media policy, and records the next state. Plain REST means no SDK to install or wrapper lifecycle to own.
 
-The retry policy honors `Retry-After`, then uses exponential delay. Every request decodes the Infrai envelope before interpreting the HTTP status, so business rejections retain their code and client-facing status.
+The retry policy honors ``Retry-After``, then uses exponential delay. Every request decodes the Infrai envelope before reading HTTP status, so business rejections keep their code and client-facing status.
 
 ## License
 
